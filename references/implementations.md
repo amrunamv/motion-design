@@ -1,0 +1,301 @@
+# Framework Implementation Reference
+
+## 1. Flutter Reference Patterns
+
+### Reduced Motion Helper
+```dart
+bool shouldReduceMotion(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context);
+```
+
+### Shared Element
+```dart
+Hero(
+  tag: 'series-cover-${series.id}',
+  child: ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: Image.network(series.coverUrl, fit: BoxFit.cover),
+  ),
+)
+```
+
+### Spring Physics Button Feedback
+```dart
+// Subtle tactile press: 120ms settle, no cartoonish bounce.
+AnimatedScale(
+  scale: isPressed ? 0.97 : 1.0,
+  duration: shouldReduceMotion(context) ? Duration.zero : const Duration(milliseconds: 140),
+  curve: Curves.easeOutBack,
+  child: child,
+)
+```
+
+### Morph (Button -> Loading -> Checkmark)
+```dart
+AnimatedSwitcher(
+  duration: shouldReduceMotion(context) ? Duration.zero : const Duration(milliseconds: 200),
+  transitionBuilder: (child, anim) => FadeTransition(
+    opacity: anim,
+    child: ScaleTransition(scale: Tween(begin: 0.9, end: 1.0).animate(anim), child: child),
+  ),
+  child: switch (state) {
+    ActionState.idle => const Text('Simpan', key: ValueKey('idle')),
+    ActionState.loading => const SizedBox(
+        key: ValueKey('loading'),
+        width: 18,
+        height: 18,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+    ActionState.done => const Icon(Icons.check_rounded, key: ValueKey('done')),
+  },
+)
+```
+
+### Stagger (40ms Step, Capped)
+```dart
+final delayMs = shouldReduceMotion(context) ? 0 : (index.clamp(0, 8) * 40);
+```
+
+### Layout Animation
+```dart
+AnimatedSize(
+  duration: shouldReduceMotion(context) ? Duration.zero : const Duration(milliseconds: 220),
+  curve: Curves.easeOutCubic,
+  alignment: Alignment.topCenter,
+  child: expandableContent,
+)
+```
+
+### Rolling Numbers (Tabular Figures)
+```dart
+TweenAnimationBuilder<int>(
+  tween: IntTween(begin: previousValue, end: currentValue),
+  duration: shouldReduceMotion(context) ? Duration.zero : const Duration(milliseconds: 350),
+  curve: Curves.easeOutCubic,
+  builder: (context, value, _) => Text(
+    '$value',
+    style: const TextStyle(
+      fontWeight: FontWeight.w800,
+      fontFeatures: [FontFeature.tabularFigures()],
+    ),
+  ),
+)
+```
+
+### Asymmetric Exit Animation (250ms Enter / 150ms Exit)
+```dart
+showModalBottomSheet<T>(
+  context: context,
+  sheetAnimationStyle: shouldReduceMotion(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: Duration(milliseconds: 250),
+          reverseDuration: Duration(milliseconds: 150),
+        ),
+  builder: (_) => const MyBottomSheet(),
+);
+```
+
+---
+
+## 2. Web / CSS / React Reference Patterns
+
+```css
+/* Asymmetric modal enter/exit + Reduced motion fallback */
+.sheet-enter {
+  animation: sheetIn 250ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.sheet-exit {
+  animation: sheetOut 150ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.tabular-counter {
+  font-variant-numeric: tabular-nums;
+}
+.stagger-item {
+  animation: fadeSlideUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 8) * 40ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-enter,
+  .sheet-exit,
+  .stagger-item {
+    animation-name: simpleFade;
+    animation-duration: 120ms;
+    animation-delay: 0ms;
+  }
+}
+```
+
+---
+
+## 3. Web Scroll Choreography (GSAP ScrollTrigger + Reduced Motion)
+
+Always wrap ScrollTrigger setups in `gsap.matchMedia()` so mobile viewports and `prefers-reduced-motion: reduce` degrade cleanly without pinning traps or horizontal overflow.
+
+```ts
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+
+export function initScrollChoreography(root: HTMLElement) {
+  const mm = gsap.matchMedia();
+
+  mm.add(
+    {
+      isDesktop: '(min-width: 768px)',
+      reduceMotion: '(prefers-reduced-motion: reduce)',
+    },
+    (context) => {
+      const { isDesktop, reduceMotion } = context.conditions!;
+      if (reduceMotion) return; // Static vertical layout fallback
+
+      // 1. Parallax (background 0.3x vs foreground 1.0x)
+      gsap.to(root.querySelectorAll('[data-parallax="bg"]'), {
+        yPercent: -30,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: root.querySelector('[data-parallax-section]'),
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: true,
+        },
+      });
+
+      // 2. Pinned Section (3 stages)
+      const stages = gsap.utils.toArray<HTMLElement>('[data-pin-stage]', root);
+      if (stages.length > 0) {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: root.querySelector('[data-pin-section]'),
+            pin: true,
+            scrub: 0.6,
+            end: () => `+=${stages.length * 400}`,
+          },
+        });
+        stages.forEach((stage, idx) => {
+          if (idx > 0) {
+            tl.fromTo(stage, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0 });
+          }
+        });
+      }
+
+      // 3. Horizontal Scroll (desktop vertical scroll -> horizontal track; mobile falls back to touch scroll)
+      const track = root.querySelector<HTMLElement>('[data-horizontal-track]');
+      if (isDesktop && track) {
+        gsap.to(track, {
+          x: () => -(track.scrollWidth - track.parentElement!.clientWidth),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: track.parentElement,
+            pin: true,
+            scrub: 0.5,
+            end: () => `+=${track.scrollWidth}`,
+            invalidateOnRefresh: true,
+          },
+        });
+      }
+    },
+  );
+
+  return () => mm.revert();
+}
+```
+
+---
+
+## 4. Productivity & Focus Micro-Interactions (Mobile & Web)
+
+### Flutter Patterns
+- **Sliding Week Strip:** 7-day `Expanded` row with `AnimatedContainer` (`220ms`, `Curves.easeOutCubic`) morphing the active calendar-tab header + surface card + indicator dot, paired with subtle tactile press (`scale: 0.94`, `115ms`).
+- **Focus Now Hero Banner:** High-contrast hero card with a single `AnimationController` (`1100ms` `repeat(reverse: true)`) for the live status dot (stopped when `MediaQuery.disableAnimationsOf(context)` is true), `AnimatedSwitcher` (`220ms`) for title swaps, and `TweenAnimationBuilder<int>` (`FontFeature.tabularFigures()`) for `X of Y` progress counts.
+- **Checklist Morph & Animated Strikethrough:**
+  - Circle morph: `160ms` `AnimatedContainer` + `150ms` `AnimatedScale` (`Curves.easeOutBack`) on check icon.
+  - Strikethrough: `200ms` `AnimatedFractionallySizedBox(widthFactor: isDone ? 1.0 : 0.0)` drawing a `1.5–1.6px` line over text, paired with `AnimatedOpacity(opacity: isDone ? 0.55 : 1.0)`.
+
+### Web / CSS Patterns
+```css
+/* Animated left-to-right strikethrough without layout shift */
+.task-label {
+  position: relative;
+  display: inline-block;
+  transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.task-label::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 1.5px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.task-item[data-done="true"] .task-label {
+  opacity: 0.55;
+}
+.task-item[data-done="true"] .task-label::after {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-label,
+  .task-label::after {
+    transition-duration: 0ms;
+  }
+}
+```
+
+---
+
+## 5. Industry Spring Tokens & Web Craft Snippets
+
+### Material 3 Expressive CSS Equivalents & Web Craft
+```css
+:root {
+  /* M3 Expressive Spatial Curves (movement, scale, layout) */
+  --spring-spatial-fast: cubic-bezier(0.42, 1.67, 0.21, 0.90);    /* ~350ms */
+  --spring-spatial-default: cubic-bezier(0.38, 1.21, 0.22, 1.00); /* ~500ms */
+  /* Snappy Web Ease-Out (modals, popovers, toasts) */
+  --ease-out-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.popover-enter {
+  transform-origin: top right; /* Match trigger origin */
+  animation: popIn 180ms var(--ease-out-snappy) forwards;
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px); /* Never scale(0) */
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Decorative ambient layers must never hijack clicks */
+.ambient-glow {
+  pointer-events: none;
+}
+```
+
+### Flutter `SpringSimulation` (Interruptible Velocity Handoff)
+```dart
+import 'package:flutter/physics.dart';
+
+// M3 Default Spatial Spring (~dampingRatio 0.8, stiffness 380)
+final spatialSpring = SpringDescription.withDampingRatio(
+  mass: 1.0,
+  stiffness: 380.0,
+  ratio: 0.8,
+);
+
+// Hand off gesture release velocity seamlessly:
+// controller.animateWith(SpringSimulation(spatialSpring, current, target, normalizedVelocity));
+```

@@ -1,0 +1,99 @@
+---
+name: motion-design
+description: >-
+  Unified global UI motion, micro-interaction, and scroll choreography skill for
+  Flutter and Web. Combines context-aware motion primitives (Shared Element,
+  Spring, Morph, Stagger, Layout Animation, Rolling Numbers, Asymmetric Exit,
+  Week Strip, Focus Banner, Animated Strikethrough, Reduced Motion), web scroll
+  choreography (Parallax, Pinned Section, Horizontal Scroll), splash screen
+  choreographies, timing scales, and vector-first (CustomPainter/SVG) brand
+  standards. Strictly anti-slop (no cartoonish latency, 60-120fps).
+---
+
+# Unified Motion Design & UI Choreography
+
+Replace vague `"animate it"` or `"make it cool"` motion with named, purposeful primitives tailored to the **platform**, **screen role**, and **user intent**. Never force every effect onto every screen.
+
+---
+
+## 1. Detect Context Before Choosing Motion
+
+Inspect the project (`pubspec.yaml`, `package.json`, `composer.json`) and classify the target surface:
+
+| Surface Mode | Examples | Apply | Avoid (Anti-Slop) |
+| :--- | :--- | :--- | :--- |
+| **Mobile App / Transactional UI** | Flutter apps, video feeds, auth, wallets, checkout, booking, activity | `Shared Element`, `Spring` (subtle), `Morph`, `Stagger` (initial load only), `Layout Animation`, `Rolling Numbers`, `Week Strip`, `Focus Banner`, `Checklist Strikethrough`, `Exit 250/150ms`, `Reduced Motion` | `Parallax` on forms/players, `Pinned` / `Horizontal` scroll hijacking, long staggers blocking quick taps |
+| **Dashboard / Admin CMS** | Filament, React/Vue admin panels, POS, analytics | `Morph` (save/action buttons), `Layout Animation` (filters/rows), `Rolling Numbers` (KPIs), `Exit 250/150ms` (modals/drawers), `Reduced Motion` | `Parallax`, `Pinned` sections, `Horizontal` scroll hijacking, bouncy `Spring` on data tables |
+| **Web Marketing / Landing Page** | Next.js/Astro/HTML product showcases | `Parallax` (`0.3×`/`1.0×`), `Pinned Section`, `Horizontal Scroll` (desktop `>=768px`), `Stagger`, `Rolling Numbers` (stats), `Spring` (CTAs), `Reduced Motion` | Scroll hijacking on `<768px` mobile touch viewports, animating layout properties (`top`/`left`/`width`/`height`) |
+
+---
+
+## 2. Match "Where" -> "What" (Decision Matrix)
+
+- **Card / Thumbnail -> Detail Page:** `Shared Element` (`Hero` / View Transitions / `layoutId`, 1:1 anchor tag).
+- **Button Press / Card Tap / Toggle:** `Spring` (damping ~0.75–0.85, ~115–150ms, subtle scale `0.97`, no cartoonish bounce).
+- **Async Action Button (`Submit` -> `Loading` -> `Done`):** `Morph` (`AnimatedSwitcher` + fixed height/center so siblings don't jump).
+- **List / Grid Initial Reveal:** `Stagger` (`40ms` per item, capped at `<= 8` items / `320ms`; skip on live search/filter updates).
+- **Expandable Panel / Validation Error / Filter Change:** `Layout Animation` (`AnimatedSize` / FLIP so neighbors glide smoothly).
+- **Wallet Balance / Coin Count / Price / Metric:** `Rolling Numbers` paired with `tabularFigures()` / `tabular-nums`.
+- **Bottom Sheet / Modal / Drawer:** `Exit Animation` (**enter `250ms`**, **exit `150ms`**).
+- **Week Strip / Day Filter (`MON`–`SUN`):** `Morph` + `Spring` (`AnimatedContainer` calendar-tab active pill, `220ms`, `Curves.easeOutCubic`, `Expanded` cells for `320px` overflow immunity).
+- **Active Focus / Live Order Banner:** `Morph` + `Rolling Numbers` (`AnimatedSwitcher` `220ms` + live pulsing dot disabled on `Reduced Motion` + tabular `X of Y` counter).
+- **Task / Order Checklist Item:** `Morph` + `Layout Animation` (`150–160ms` check circle scale/color morph + `200ms` left-to-right `AnimatedFractionallySizedBox` strikethrough + `180ms` opacity dim).
+- **Hero Depth on Landing Page:** `Parallax` (`0.3×` background vs `1.0×` foreground, GPU `transform` only).
+- **Multi-Stage Product Story on Landing Page:** `Pinned Section` (`pin: true`, discrete steps, desktop-first with clean mobile height).
+- **Feature Cards / Timeline Track on Landing Page:** `Horizontal Scroll` (desktop scroll-linked `translateX`; native vertical stack or touch snap on `<768px`).
+- **Every Screen (Mandatory Guard):** `Reduced Motion` (`MediaQuery.disableAnimationsOf(context)` / `prefers-reduced-motion: reduce` -> quick fade `0–150ms`, unpin scroll tracks, stop repeating pulses).
+
+---
+
+## 3. Core Principles, Spring Physics & Timing Scale
+
+### A. Industry Pillars (Mobile & Web)
+1. **Material Design 3 Expressive (Spatial vs. Effects Springs):**
+   - **Spatial Springs** (position, size, scale, rotation): Allow subtle physical settle/overshoot. Presets: Fast (`damping ~0.6, stiffness ~800`), Default (`damping ~0.8, stiffness ~380`), Slow (`damping ~0.8, stiffness ~200`).
+   - **Effects Springs** (opacity, color, text): **Critically damped (`damping = 1.0`) — never overshoot/rubber-band.** Presets: Fast (`3800`), Default (`1600`), Slow (`800`).
+   - **Schemes:** Use `expressive` for consumer/delight surfaces; `standard` (tighter damping) for dense productivity/POS/admin tables.
+2. **Apple Fluid Interfaces (Mobile Gesture Physics):**
+   - **Responsive, Interruptible, Redirectable:** Touch reacts with 0ms delay; users can grab, halt, or reverse an animation mid-flight without waiting for queues to finish.
+   - **Velocity Handoff:** Match release velocity on swipe/drag-to-dismiss (`gestureVelocity / totalDistance`) instead of starting from zero speed.
+3. **Web Design Engineering Craft (Emil Kowalski / Rauno Freiberg):**
+   - **Origin-Aware & Natural Scale:** Set `transform-origin` to the trigger element; never animate from `scale(0)`—start from `scale(0.93)`–`scale(0.95)`.
+   - **`ease-out` for Entrances:** Never use `ease-in` for elements entering the viewport (feels sluggish).
+   - **Skip Motion on High-Frequency Routine Actions:** Repetitive clicks/context menus should feel instant; sometimes animate *out* cleanly without heavy entrance delay.
+   - **Zero Layout Shift & Safe Layers:** Never change `font-weight` on hover/selected states; animate GPU composite properties only (`transform`, `opacity`); set `pointer-events: none` on decorative glows; suppress transient transitions during theme switching.
+
+### B. The Timing Scale
+- **100–150 ms (or `< 200 ms` Web micro-craft):** Micro-feedback (button press, checklist, toggle, hover). Curve: `Curves.easeOut` / `Curves.easeOutCubic`.
+- **200–300 ms:** Standard UI transitions (dropdowns, tooltips, week strip, rolling counters). Curve: `Curves.easeOutCubic`.
+- **250 ms enter / 150 ms exit (up to 400–500 ms for full drawers):** Bottom sheets, modals, drawers.
+- **400–650 ms:** Route & Hero transitions. Curve: `Curves.easeInOutCubic`.
+- **700–1200 ms:** Master entrance choreography (Splash Screen / Onboarding). Curve: `Curves.easeOutBack` or `Curves.easeOutExpo`.
+
+---
+
+## 4. Vector-First Brand Assets & Splash Choreography
+
+1. **Vector-First (`CustomPainter`, SVG, Canvas):** Render logos, icons, and brand marks via pure vector (`CustomPainter` / inline SVG) so they remain crisp from `320px` budget phones to QHD/Retina displays. Avoid raster bitmaps for functional icons.
+2. **Project Palette Alignment:** Derive gradient anchors, accents, and contrast tokens from the active project's design system (e.g., `DESIGN.md` or CSS variables) rather than generic rainbow/neon gradients.
+3. **5-Phase Splash Choreography (`0–2600ms`, optional for consumer apps):**
+   - `0–350ms`: Brand background surface/gradient with soft ambient glow (`pointer-events: none` on web).
+   - `200–700ms`: Brand mark `ScaleTransition` (`0.78 -> 1.0`) + `FadeTransition` (`Curves.easeOutBack` / snappy `ease-out`).
+   - `450–900ms`: Title & tagline slide up `12–16px` (`Curves.easeOutCubic`).
+   - `700–1200ms`: Footer metadata/trust badges fade in.
+   - `2200–2600ms`: Subtle haptic feedback (mobile) + smooth route transition.
+
+---
+
+## 5. Adaptive Execution Protocol & Verification
+
+1. **Inspect & Map:** Read the target screen/component first. Map `Target Widget/Section -> Primitive -> Duration/Parameter -> Reduced Motion Fallback`.
+2. **Use Native Primitives First:**
+   - In **Flutter**, prefer built-in `Hero`, `AnimatedSwitcher`, `AnimatedSize`, `AnimatedContainer`, `TweenAnimationBuilder`, `AnimationStyle`, and the project's existing shared motion helpers if present.
+   - On **Web**, use CSS transitions/animations or Motion/Framer Motion for UI primitives and `gsap.matchMedia()` only when scroll choreography is needed.
+   - Copy-paste patterns for Flutter, Web/CSS, GSAP ScrollTrigger, and Productivity Micro-Interactions are in [implementations.md](./references/implementations.md).
+3. **Verify:**
+   - Confirm `MediaQuery.disableAnimationsOf(context)` / `prefers-reduced-motion: reduce` on every spatial, pulsing, or scroll animation.
+   - Confirm `FontFeature.tabularFigures()` / `tabular-nums` on every rolling number or currency counter.
+   - Confirm `320px` narrow-screen overflow immunity (`Expanded` / `Flexible` / `FittedBox`).
+   - Run project checks (`flutter analyze && flutter test` or `npm run build`) with zero warnings/errors.
