@@ -91,12 +91,13 @@ Inspect the project (`pubspec.yaml`, `package.json`, `composer.json`) and classi
 
 1. **Inspect & Map:** Read the target screen/component first. Map `Target Widget/Section -> Primitive -> Duration/Parameter -> Reduced Motion Fallback`.
 2. **Use Native Primitives First:**
-   - In **Flutter**, prefer built-in `Hero`, `AnimatedSwitcher`, `AnimatedSize`, `AnimatedContainer`, `TweenAnimationBuilder`, `AnimationStyle`, and the project's existing shared motion helpers if present.
-   - On **Web**, use CSS transitions/animations or Motion/Framer Motion for UI primitives and `gsap.matchMedia()` only when scroll choreography is needed.
-   - Copy-paste patterns for Flutter, Web/CSS, GSAP ScrollTrigger, Productivity Micro-Interactions, and the 4 integrated engines (`Motion`, `Flutter Animate`, `React Native Reanimated`, `Rive`) are in [implementations.md](./references/implementations.md).
-3. **Verify:**
+   - In **Flutter**, prefer built-in `Hero`, `AnimatedSwitcher`, `AnimatedSize`, `AnimatedContainer`, `TweenAnimationBuilder`, `AnimationStyle`, and the project's existing shared motion helpers if present. Wrap continuous/looping animations (pulsing dots, Rive, `CustomPainter`) in `RepaintBoundary`, and pair state commits (toggle, checklist done, snap) with `HapticFeedback.selectionClick()` or `lightImpact()`.
+   - On **Web**, prefer browser-native **View Transitions API** (`document.startViewTransition`) and **CSS Scroll-Driven Animations** (`animation-timeline: scroll()` / `view()`) before pulling in JS; use `motion/react` for interactive UI primitives, `@formkit/auto-animate` for zero-config list reordering, and `gsap.matchMedia()` only for complex desktop scroll choreography.
+   - Copy-paste patterns for Flutter, Web/CSS, GSAP ScrollTrigger, Productivity Micro-Interactions, Gesture Physics, Native Browser Motion, and the integrated engines (`Motion`, `Flutter Animate`, `React Native Reanimated`, `Rive`) are in [implementations.md](./references/implementations.md).
+3. **Verify (60–120fps Performance Budget):**
    - Confirm `MediaQuery.disableAnimationsOf(context)` / `prefers-reduced-motion: reduce` / `useReducedMotion()` on every spatial, pulsing, or scroll animation.
    - Confirm `FontFeature.tabularFigures()` / `tabular-nums` on every rolling number or currency counter.
+   - Confirm no `BackdropFilter` / `backdrop-filter: blur()` inside scrolling lists or per-frame animated elements, and no permanent `will-change` across large lists.
    - Confirm `320px` narrow-screen overflow immunity (`Expanded` / `Flexible` / `FittedBox`).
    - Run project checks (`flutter analyze && flutter test` or `npm run build`) with zero warnings/errors.
 
@@ -112,3 +113,5 @@ Use these 4 installed reference repositories as the canonical engine layer when 
 | **Mobile (Flutter)** | `gskinner/flutter_animate` ([`/root/motion-repos/flutter_animate`](file:///root/motion-repos/flutter_animate)) | `flutter_animate` (`4.5.2`) | Chainable widget effects (`.animate().fadeIn().slideY()`), staggered lists, shimmer/tint without `AnimationController` boilerplate | Pass `target: shouldReduceMotion(context) ? 1 : null` or `Duration.zero`; cap stagger at `<= 8` items (`40ms`/item) |
 | **Mobile (React Native)** | `software-mansion/react-native-reanimated` ([`/root/motion-repos/react-native-reanimated`](file:///root/motion-repos/react-native-reanimated)) | `react-native-reanimated` (`4.10.0-main`) | 60–120 FPS UI-thread worklets (`useSharedValue`, `useAnimatedStyle`, `withSpring`, layout entering/exiting) | Check `useReducedMotion()` before triggering `withSpring`/`withTiming`; keep heavy logic on UI worklet thread |
 | **Cross-Platform Vector & State Machine** | `rive-app` ([`/root/motion-repos/rive-flutter`](file:///root/motion-repos/rive-flutter) & [`/root/motion-repos/rive-react`](file:///root/motion-repos/rive-react)) | `rive` (`0.15.0`) / `rive-react` (`4.45.0`) | Interactive `.riv` mascots, state-machine buttons, icons, and vector scenes shared across Web, Flutter & RN | Keep `.riv` state machines responsive (0ms input lag); pause or snap to static end state when reduced motion is enabled |
+| **Web Native (Zero-JS)** | Browser APIs | `View Transitions API` & CSS `animation-timeline` | Page/route cross-fades & shared elements (`startViewTransition`), scroll progress & reveal (`scroll()`/`view()`) | Feature-detect `@supports (animation-timeline: view())` and wrap in `prefers-reduced-motion: no-preference` |
+| **Web Zero-Config Lists** | `@formkit/auto-animate` | `@formkit/auto-animate` (~2KB) | Instant add/remove/reorder animations for admin tables, filters, and accordions | Disable or keep default short duration; skip on huge virtualized lists |

@@ -386,3 +386,109 @@ import 'package:rive/rive.dart';
 // Load .riv via RiveWidgetBuilder / StateMachineController and trigger boolean/number inputs
 // directly on user tap while keeping zero-latency visual feedback.
 ```
+
+---
+
+## 7. Browser-Native Web, Gesture Physics, Shared Elements & Performance Guardrails
+
+### A. Browser-Native Scroll-Driven & View Transitions (Zero-JS)
+```css
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      transform-origin: left center;
+      animation: growX linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+@keyframes growX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+```
+```ts
+// Route / state transition with graceful fallback
+export function transitionView(updateDom: () => void) {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || !("startViewTransition" in document)) {
+    updateDom();
+    return;
+  }
+  (document as Document & { startViewTransition: (cb: () => void) => void }).startViewTransition(updateDom);
+}
+```
+
+### B. Web Shared Element (`layoutId`), Swipe Dismiss & Rolling Numbers (`motion/react`)
+```tsx
+import { motion, useReducedMotion } from "motion/react";
+
+// Shared active pill across tabs
+export function SharedTabPill() {
+  return <motion.div layoutId="active-tab-pill" transition={{ type: "spring", stiffness: 380, damping: 30 }} />;
+}
+
+// Velocity-aware swipe-to-dismiss card
+export function SwipeDismissCard({ onDismiss, children }: { onDismiss: () => void; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      drag={reduce ? false : "y"}
+      dragConstraints={{ top: 0, bottom: 240 }}
+      dragElastic={0.2}
+      onDragEnd={(_, info) => {
+        if (info.offset.y > 100 || info.velocity.y > 500) onDismiss();
+      }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+```
+
+### C. React Native Gesture Physics & Shared Element (`reanimated` + `gesture-handler`)
+```tsx
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
+
+export function SwipeDismissSheet({ onDismiss, children }: { onDismiss: () => void; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  const translateY = useSharedValue(0);
+
+  const pan = Gesture.Pan()
+    .onUpdate((e) => {
+      if (e.translationY > 0) translateY.value = e.translationY;
+    })
+    .onEnd((e) => {
+      if (e.translationY > 120 || e.velocityY > 700) {
+        runOnJS(onDismiss)();
+      } else {
+        translateY.value = reduce ? 0 : withSpring(0, { damping: 22, stiffness: 320, velocity: e.velocityY });
+      }
+    });
+
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={style}>{children}</Animated.View>
+    </GestureDetector>
+  );
+}
+```
+
+### D. Flutter `RepaintBoundary` & Haptic Pairing
+```dart
+import 'package:flutter/services.dart';
+
+// Isolate continuous animations from parent tree + pair state commits with light haptics
+RepaintBoundary(
+  child: GestureDetector(
+    onTap: () {
+      HapticFeedback.selectionClick();
+      onCommit();
+    },
+    child: animatedBadge,
+  ),
+)
+```
