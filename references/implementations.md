@@ -492,3 +492,24 @@ RepaintBoundary(
   ),
 )
 ```
+
+### E. Web Micro-Craft: `clip-path` Tab Blend & Smart Tooltip Group (`emilkowalski` Pattern)
+```css
+/* Zero-layout-shift tab highlight using clip-path */
+.tab-overlay {
+  clip-path: inset(0 75% 0 0 round 999px);
+  transition: clip-path 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-overlay {
+    transition-duration: 0ms;
+  }
+}
+```
+```tsx
+// Smart Tooltip Group: delay first hover (~350ms), instant (0ms) for subsequent hovers
+export function useTooltipGroupDelay(isAnyOpen: boolean) {
+  return isAnyOpen ? 0 : 350;
+}
+```

@@ -63,7 +63,9 @@ Inspect the project (`pubspec.yaml`, `package.json`, `composer.json`) and classi
    - **Origin-Aware & Natural Scale:** Set `transform-origin` to the trigger element; never animate from `scale(0)`—start from `scale(0.93)`–`scale(0.95)`.
    - **`ease-out` for Entrances:** Never use `ease-in` for elements entering the viewport (feels sluggish).
    - **Skip Motion on High-Frequency Routine Actions:** Repetitive clicks/context menus should feel instant; sometimes animate *out* cleanly without heavy entrance delay.
-   - **Zero Layout Shift & Safe Layers:** Never change `font-weight` on hover/selected states; animate GPU composite properties only (`transform`, `opacity`); set `pointer-events: none` on decorative glows; suppress transient transitions during theme switching.
+   - **Smart Tooltip Group Delay:** First hovered tooltip waits briefly (~300–400ms) to avoid accidental triggers; subsequent tooltips hovered in the same group open **instantly (0ms)** without re-animating.
+   - **`clip-path` Reveals & Tab Blends:** Prefer `clip-path: inset(...)` for crisp tab-indicator color blends or wipe reveals without layout shift.
+   - **Zero Layout Shift & Safe Layers:** Never change `font-weight` on hover/selected states; animate GPU composite properties only (`transform`, `opacity`, `clip-path`); set `pointer-events: none` on decorative glows; suppress transient transitions during theme switching.
 
 ### B. The Timing Scale
 - **100–150 ms (or `< 200 ms` Web micro-craft):** Micro-feedback (button press, checklist, toggle, hover). Curve: `Curves.easeOut` / `Curves.easeOutCubic`.
