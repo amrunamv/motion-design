@@ -121,14 +121,19 @@ Use these 4 installed reference repositories as the canonical engine layer when 
 
 ---
 
-## 7. Companion UI/UX Pre-Flight (`ui-ux-pro-max` + `impeccable`)
+## 7. Companion UI/UX Pre-Flight (`ui-ux-pro-max` + `impeccable` + `antislop`)
 
-Motion works best on top of clear hierarchy, accessible contrast, and stable layout tokens. Pair `motion-design` with [`ui-ux-pro-max`](file:///root/.gemini/config/skills/ui-ux-pro-max/SKILL.md) before animating new screens or major redesigns:
+Motion works best on top of clear hierarchy, accessible contrast, and stable layout tokens. Pair `motion-design` with [`ui-ux-pro-max`](file:///root/.gemini/config/skills/ui-ux-pro-max/SKILL.md), [`impeccable`](file:///root/.gemini/config/skills/impeccable/SKILL.md), and `antislop-*` in 3 steps before animating new screens or major redesigns:
 
-1. **Generate / Verify Design System First (`ui-ux-pro-max`):**
+1. **Sync `impeccable` Mode → `motion-design` Surface:**
+   - **`Operate`** (Apps, Dashboards, Admin, POS) → `Mobile App / Transactional UI` or `Dashboard / Admin CMS` (scanability first; zero parallax or scroll-hijacking).
+   - **`Persuade`** (Landing pages, Pricing, Campaigns) → `Web Marketing / Landing Page` (narrative pacing; desktop-only parallax/pinned/horizontal scroll).
+   - **`Read`** (Docs, Guides, Help) → Minimal motion only (instant disclosures, `150ms` transitions).
+   - **`Experience`** (Portfolios, Showcases) → Expressive choreography with full `Reduced Motion` fallback.
+2. **Generate / Verify Design System (`ui-ux-pro-max`):**
    - Run `python3 /root/.gemini/config/skills/ui-ux-pro-max/scripts/search.py "<domain/screen>" --design-system -p "<Project>"` (or `--stack flutter|react|nextjs`) to lock in palette tokens, typography pairing, and layout pattern.
-   - Query local motion/UX datasets on demand: `data/motion.csv`, `data/ux-guidelines.csv`, and `data/stacks/`.
-2. **Pre-Motion UI/UX Gates:**
-   - **Accessibility:** Minimum `4.5:1` text contrast, visible focus rings, and `>= 44×44px` tap targets before adding tactile scale/spring feedback.
-   - **Anti-Slop Layout:** Avoid nested "card-in-card" clutter and horizontal overflow (`320px`–`375px` safe); polish spacing and copy with `impeccable` and `antislop-*`.
-3. **Apply `motion-design` Layer:** Once layout and tokens are stable, attach purposeful motion primitives without introducing layout shift (`CLS < 0.1`).
+   - Query local datasets on demand: `data/styles.csv`, `data/colors.csv`, `data/typography.csv`, `data/ux-guidelines.csv`, `data/motion.csv`, and `data/stacks/`.
+3. **Craft Floor & Pre-Motion Gates (`impeccable` + `antislop-*`):**
+   - Run `impeccable context` and honor `impeccable/reference/craft-floor.md` when creating or refining UI.
+   - **Accessibility & Touch:** `>= 4.5:1` text contrast (`antislop-human`), visible focus rings, and `>= 44×44px` tap targets before adding tactile scale/spring feedback.
+   - **Anti-Slop Layout:** No nested "card-in-card" clutter, `320px–375px` overflow immunity (`antislop-layoutmobile`), SVG/vector icons only (no emoji icons), and `CLS < 0.1`.
