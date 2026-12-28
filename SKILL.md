@@ -2,12 +2,14 @@
 name: motion-design
 description: >-
   Unified global UI motion, micro-interaction, and scroll choreography skill for
-  Flutter and Web. Combines context-aware motion primitives (Shared Element,
-  Spring, Morph, Stagger, Layout Animation, Rolling Numbers, Asymmetric Exit,
-  Week Strip, Focus Banner, Animated Strikethrough, Reduced Motion), web scroll
-  choreography (Parallax, Pinned Section, Horizontal Scroll), splash screen
-  choreographies, timing scales, and vector-first (CustomPainter/SVG) brand
-  standards. Strictly anti-slop (no cartoonish latency, 60-120fps).
+  Flutter, React Native, and Web. Combines context-aware motion primitives
+  (Shared Element, Spring, Morph, Stagger, Layout Animation, Rolling Numbers,
+  Asymmetric Exit, Week Strip, Focus Banner, Animated Strikethrough, Reduced
+  Motion), web scroll choreography (Parallax, Pinned Section, Horizontal
+  Scroll), splash screen choreographies, timing scales, vector-first
+  (CustomPainter/SVG/Rive) brand standards, and integrated reference engines
+  (Motion, Flutter Animate, React Native Reanimated, Rive). Strictly anti-slop
+  (no cartoonish latency, 60-120fps).
 ---
 
 # Unified Motion Design & UI Choreography
@@ -91,9 +93,22 @@ Inspect the project (`pubspec.yaml`, `package.json`, `composer.json`) and classi
 2. **Use Native Primitives First:**
    - In **Flutter**, prefer built-in `Hero`, `AnimatedSwitcher`, `AnimatedSize`, `AnimatedContainer`, `TweenAnimationBuilder`, `AnimationStyle`, and the project's existing shared motion helpers if present.
    - On **Web**, use CSS transitions/animations or Motion/Framer Motion for UI primitives and `gsap.matchMedia()` only when scroll choreography is needed.
-   - Copy-paste patterns for Flutter, Web/CSS, GSAP ScrollTrigger, and Productivity Micro-Interactions are in [implementations.md](./references/implementations.md).
+   - Copy-paste patterns for Flutter, Web/CSS, GSAP ScrollTrigger, Productivity Micro-Interactions, and the 4 integrated engines (`Motion`, `Flutter Animate`, `React Native Reanimated`, `Rive`) are in [implementations.md](./references/implementations.md).
 3. **Verify:**
-   - Confirm `MediaQuery.disableAnimationsOf(context)` / `prefers-reduced-motion: reduce` on every spatial, pulsing, or scroll animation.
+   - Confirm `MediaQuery.disableAnimationsOf(context)` / `prefers-reduced-motion: reduce` / `useReducedMotion()` on every spatial, pulsing, or scroll animation.
    - Confirm `FontFeature.tabularFigures()` / `tabular-nums` on every rolling number or currency counter.
    - Confirm `320px` narrow-screen overflow immunity (`Expanded` / `Flexible` / `FittedBox`).
    - Run project checks (`flutter analyze && flutter test` or `npm run build`) with zero warnings/errors.
+
+---
+
+## 6. Integrated Motion Engine Stack (`/root/motion-repos`)
+
+Use these 4 installed reference repositories as the canonical engine layer when native CSS/implicit widgets are not enough:
+
+| Platform / Role | Repository (Local Path) | Package / Version | Best For | Mandatory Guardrail |
+| :--- | :--- | :--- | :--- | :--- |
+| **Web (React / JS)** | `motiondivision/motion` ([`/root/motion-repos/motion`](file:///root/motion-repos/motion)) | `motion` (`motion/react`) | Declarative UI transitions, `AnimatePresence` (250/150ms), `layoutId` shared elements, drag/tap gestures, springs | Wrap app in `<MotionConfig reducedMotion="user">` or check `useReducedMotion()`; animate `transform`/`opacity` only |
+| **Mobile (Flutter)** | `gskinner/flutter_animate` ([`/root/motion-repos/flutter_animate`](file:///root/motion-repos/flutter_animate)) | `flutter_animate` (`4.5.2`) | Chainable widget effects (`.animate().fadeIn().slideY()`), staggered lists, shimmer/tint without `AnimationController` boilerplate | Pass `target: shouldReduceMotion(context) ? 1 : null` or `Duration.zero`; cap stagger at `<= 8` items (`40ms`/item) |
+| **Mobile (React Native)** | `software-mansion/react-native-reanimated` ([`/root/motion-repos/react-native-reanimated`](file:///root/motion-repos/react-native-reanimated)) | `react-native-reanimated` (`4.10.0-main`) | 60–120 FPS UI-thread worklets (`useSharedValue`, `useAnimatedStyle`, `withSpring`, layout entering/exiting) | Check `useReducedMotion()` before triggering `withSpring`/`withTiming`; keep heavy logic on UI worklet thread |
+| **Cross-Platform Vector & State Machine** | `rive-app` ([`/root/motion-repos/rive-flutter`](file:///root/motion-repos/rive-flutter) & [`/root/motion-repos/rive-react`](file:///root/motion-repos/rive-react)) | `rive` (`0.15.0`) / `rive-react` (`4.45.0`) | Interactive `.riv` mascots, state-machine buttons, icons, and vector scenes shared across Web, Flutter & RN | Keep `.riv` state machines responsive (0ms input lag); pause or snap to static end state when reduced motion is enabled |

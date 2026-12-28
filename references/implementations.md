@@ -299,3 +299,90 @@ final spatialSpring = SpringDescription.withDampingRatio(
 // Hand off gesture release velocity seamlessly:
 // controller.animateWith(SpringSimulation(spatialSpring, current, target, normalizedVelocity));
 ```
+
+---
+
+## 6. Integrated Engine Patterns (`/root/motion-repos`)
+
+### A. Web (`motion/react` — `/root/motion-repos/motion`)
+```tsx
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
+
+export function MotionAppShell({ children }: { children: React.ReactNode }) {
+  return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+}
+
+export function AsymmetricSheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={reduce ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.25, ease: [0.22, 1, 0.36, 1] } }}
+          exit={reduce ? { opacity: 0, transition: { duration: 0.1 } } : { opacity: 0, y: 10, scale: 0.97, transition: { duration: 0.15, ease: [0.4, 0, 1, 1] } }}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+```
+
+### B. Flutter (`flutter_animate` — `/root/motion-repos/flutter_animate`)
+```dart
+import 'package:flutter_animate/flutter_animate.dart';
+
+// Chainable stagger entrance with mandatory Reduced Motion guard & 8-item cap
+Widget buildStaggeredCard(BuildContext context, int index, Widget child) {
+  final reduce = MediaQuery.disableAnimationsOf(context);
+  if (reduce) return child;
+  final delay = (index.clamp(0, 8) * 40).ms;
+  return child
+      .animate(delay: delay)
+      .fadeIn(duration: 220.ms, curve: Curves.easeOutCubic)
+      .slideY(begin: 0.06, end: 0, duration: 220.ms, curve: Curves.easeOutCubic);
+}
+```
+
+### C. React Native (`react-native-reanimated` — `/root/motion-repos/react-native-reanimated`)
+```tsx
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from "react-native-reanimated";
+
+export function useTactilePress() {
+  const reduce = useReducedMotion();
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const onPressIn = () => {
+    scale.value = reduce ? 0.98 : withSpring(0.97, { damping: 18, stiffness: 380 });
+  };
+  const onPressOut = () => {
+    scale.value = reduce ? 1 : withSpring(1, { damping: 18, stiffness: 380 });
+  };
+  return { style, onPressIn, onPressOut };
+}
+```
+
+### D. Cross-Platform Interactive Vector (`rive` — `/root/motion-repos/rive-flutter` & `rive-react`)
+```tsx
+// Web (rive-react)
+import { useRive, useStateMachineInput } from "@rive-app/react-canvas";
+
+export function InteractiveRiveBadge() {
+  const { rive, RiveComponent } = useRive({
+    src: "/animations/badge.riv",
+    stateMachines: "BadgeSM",
+    autoplay: true,
+  });
+  const activeInput = useStateMachineInput(rive, "BadgeSM", "isActive");
+  return <RiveComponent onClick={() => activeInput && (activeInput.value = !activeInput.value)} />;
+}
+```
+```dart
+// Flutter (rive 0.15+)
+import 'package:rive/rive.dart';
+
+// Load .riv via RiveWidgetBuilder / StateMachineController and trigger boolean/number inputs
+// directly on user tap while keeping zero-latency visual feedback.
+```
