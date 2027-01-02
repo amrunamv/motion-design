@@ -7,7 +7,8 @@ description: >-
   Asymmetric Exit, Week Strip, Focus Banner, Animated Strikethrough, Reduced
   Motion), web scroll choreography (Parallax, Pinned Section, Horizontal
   Scroll), splash screen choreographies, timing scales, vector-first
-  (CustomPainter/SVG/Rive) brand standards, integrated reference engines
+  (CustomPainter/SVG/Rive) brand standards, character mascots & empty-state
+  illustrations, stylized icon shells, integrated reference engines
   (Motion, Flutter Animate, React Native Reanimated, Rive), and UI/UX
   pre-flight pairing with `ui-ux-pro-max`. Strictly anti-slop (no cartoonish
   latency, 60-120fps).
@@ -137,3 +138,20 @@ Motion works best on top of clear hierarchy, accessible contrast, and stable lay
    - Run `impeccable context` and honor `impeccable/reference/craft-floor.md` when creating or refining UI.
    - **Accessibility & Touch:** `>= 4.5:1` text contrast (`antislop-human`), visible focus rings, and `>= 44×44px` tap targets before adding tactile scale/spring feedback.
    - **Anti-Slop Layout:** No nested "card-in-card" clutter, `320px–375px` overflow immunity (`antislop-layoutmobile`), SVG/vector icons only (no emoji icons), and `CLS < 0.1`.
+
+---
+
+## 8. Character Mascots, Empty States & Illustrated Icon Shells
+
+When designing brand mascots, empty/success/error state illustrations, or superapp icon grids, follow the full guide in [character-illustration.md](./references/character-illustration.md):
+
+- **Anatomy & Vector Rigging:** Keep semi-chibi `1 : 2.2` head-to-body ratio with clean geometric primitives (circles, capsules, squircles) and consistent `1.5–2.0px` dark anchor strokes (`#0F172A`). Avoid glossy 3D AI-slop characters.
+- **5-Mood UI Motion Matrix:**
+  - *Onboarding / Welcome:* soft floating bob (`1800ms` loop, `±4px`).
+  - *Success:* scale bounce `Curves.easeOutBack` (`400ms`).
+  - *Searching / Tracking:* horizontal breathing loop (`1200ms`).
+  - *Empty State:* gentle fade-in translate (`300ms`).
+  - *Error / Offline:* single light head-shake (`400ms`).
+  - Always wrap looping character painters in `RepaintBoundary` and stop/snap animations on `Reduced Motion`.
+- **Stylized Icon Shells:** Use `BorderRadius.circular(16)` containers (`>= 54×54px` tap target), ~10% tinted semantic background, high-contrast Material 3 or 2-color vector silhouettes, and bold `12px` labels for outdoor daylight readability.
+- **Reference Case:** Includes the P-Go SuperApp *"Si Pego"* mascot system, 5-role vertical roster, palette tokens, and starter Flutter `PGoCharacterWidget` (`CustomPainter`).

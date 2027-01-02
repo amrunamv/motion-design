@@ -4,8 +4,9 @@ Unified global UI motion, micro-interaction, and scroll choreography skill for *
 
 ## Repository Contents
 
-- [`SKILL.md`](SKILL.md) — Core motion rules, surface context matrix, M3 Expressive / Apple Fluid / Web Craft principles, timing scale, GPU/VRAM performance budget, integrated engine stack, and UI/UX pre-flight.
+- [`SKILL.md`](SKILL.md) — Core motion rules, surface context matrix, M3 Expressive / Apple Fluid / Web Craft principles, timing scale, GPU/VRAM performance budget, integrated engine stack, UI/UX pre-flight, and character mascot summary.
 - [`references/implementations.md`](references/implementations.md) — Copy-paste production patterns for Flutter, Web/CSS, GSAP ScrollTrigger, `motion/react`, `flutter_animate`, `react-native-reanimated`, `rive`, browser-native `View Transitions` & `animation-timeline`, gesture physics, `clip-path` tab blends, and smart tooltip group delays.
+- [`references/character-illustration.md`](references/character-illustration.md) — Character mascot anatomy (`1:2.2`), 5-mood UI motion matrix, stylized icon shell grid, P-Go *"Si Pego"* roster reference, and Flutter `CustomPainter` widget.
 
 ## End-to-End UI/UX + Motion Pipeline
 
